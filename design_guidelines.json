@@ -1,0 +1,95 @@
+{
+  "theme": "Light",
+  "archetype": "1 (Organic & Earthy)",
+  "brand_colors": {
+    "primary": "#E67E22",
+    "primary_hover": "#D35400",
+    "secondary": "#6E4B3A",
+    "secondary_hover": "#5A3A2A",
+    "accent": "#000000",
+    "background": "#FAFAF9",
+    "surface": "#FFFFFF",
+    "text_primary": "#1C1917",
+    "text_secondary": "#57534E",
+    "border": "#E7E5E4",
+    "error": "#EF4444",
+    "success": "#22C55E"
+  },
+  "typography": {
+    "primary_font": "Outfit",
+    "secondary_font": "Playfair Display",
+    "body_font": "Manrope",
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl font-bold tracking-tight text-[#1C1917]",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight text-[#1C1917]",
+      "h3": "text-xl sm:text-2xl font-medium text-[#1C1917]",
+      "h4": "text-lg sm:text-xl font-medium text-[#1C1917]",
+      "body": "text-base font-normal text-[#57534E] leading-relaxed",
+      "small": "text-sm text-[#57534E]",
+      "overline": "text-xs font-bold uppercase tracking-[0.2em] text-[#E67E22]"
+    }
+  },
+  "spacing_and_layout": {
+    "container_padding": "p-4 md:p-8",
+    "gap_sizes": "gap-4 md:gap-6 lg:gap-8",
+    "card_radius": "rounded-2xl",
+    "button_radius": "rounded-full",
+    "input_radius": "rounded-xl",
+    "mobile_first_grid": "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#E67E22] text-white hover:bg-[#D35400] transition-colors rounded-full px-6 py-3 font-medium",
+      "secondary": "bg-[#6E4B3A] text-white hover:bg-[#5A3A2A] transition-colors rounded-full px-6 py-3 font-medium",
+      "outline": "border-2 border-[#E67E22] text-[#E67E22] hover:bg-[#E67E22]/10 transition-colors rounded-full px-6 py-3 font-medium"
+    },
+    "cards": "bg-white border border-[#E7E5E4] rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow",
+    "inputs": "bg-white border border-[#E7E5E4] rounded-xl px-4 py-3 text-base text-[#1C1917] focus:ring-2 focus:ring-[#E67E22] focus:border-[#E67E22] outline-none",
+    "navigation": "sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-[#E7E5E4] px-4 py-3 flex items-center justify-between",
+    "offline_banner": "bg-[#000000] text-white px-4 py-2 text-sm text-center font-medium sticky top-0 z-[60]"
+  },
+  "motion_and_interactions": {
+    "hover_state": "transition-all duration-200 ease-in-out hover:-translate-y-1 hover:shadow-md",
+    "focus_state": "focus:outline-none focus:ring-2 focus:ring-[#E67E22] focus:ring-offset-2",
+    "page_transition": "animate-in fade-in slide-in-from-bottom-4 duration-500"
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "stroke-[1.5] text-[#1C1917]"
+  },
+  "media_urls": {
+    "logo": "https://customer-assets.emergentagent.com/job_e835053c-c17b-4f54-ba09-fe68dda6299b/artifacts/y1eea8pz_Logo%20orijinal%20KREYAT.png",
+    "hero_backgrounds": [
+      "https://images.unsplash.com/photo-1742648592366-b8b0c847fa00?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHxoYWl0aWFuJTIwY3VsdHVyZSUyMGFydCUyMHBhaW50aW5nfGVufDB8fHx8MTc3ODA5NjA1NXww&ixlib=rb-4.1.0&q=85"
+    ],
+    "artisan_products": [
+      "https://images.unsplash.com/photo-1753164726184-d53cdacdd1bd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODB8MHwxfHNlYXJjaHw0fHxhcnRpc2FuJTIwd29vZHdvcmtpbmclMjBwb3R0ZXJ5JTIwY3JhZnRzfGVufDB8fHx8MTc3ODA5NjA1NXww&ixlib=rb-4.1.0&q=85",
+      "https://images.unsplash.com/photo-1609054691436-fc8d64bf9a62?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODB8MHwxfHNlYXJjaHwzfHxhcnRpc2FuJTIwd29vZHdvcmtpbmclMjBwb3R0ZXJ5JTIwY3JhZnRzfGVufDB8fHx8MTc3ODA5NjA1NXww&ixlib=rb-4.1.0&q=85"
+    ],
+    "training_thumbnails": [
+      "https://images.unsplash.com/photo-1542166498816-dcf3df2db47e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODB8MHwxfHNlYXJjaHwxfHxhcnRpc2FuJTIwd29vZHdvcmtpbmclMjBwb3R0ZXJ5JTIwY3JhZnRzfGVufDB8fHx8MTc3ODA5NjA1NXww&ixlib=rb-4.1.0&q=85"
+    ],
+    "cultural_art": [
+      "https://images.unsplash.com/photo-1728827895956-ef24b6c4f2b5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwxfHxoYWl0aWFuJTIwY3VsdHVyZSUyMGFydCUyMHBhaW50aW5nfGVufDB8fHx8MTc3ODA5NjA1NXww&ixlib=rb-4.1.0&q=85",
+      "https://images.unsplash.com/photo-1673041246809-163852417b21?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwzfHxoYWl0aWFuJTIwY3VsdHVyZSUyMGFydCUyMHBhaW50aW5nfGVufDB8fHx8MTc3ODA5NjA1NXww&ixlib=rb-4.1.0&q=85"
+    ]
+  },
+  "specific_pages": {
+    "splash_screen": "Full viewport, bg-[#E67E22]. Centered logo with a subtle pulsing animation.",
+    "login_register": "Card-based layout centered on #FAFAF9 background. Multi-step registration requires a 3-step progress indicator at the top.",
+    "dashboard_artisan": "Dense 'Control Room' bento grid. Cards for KPIs. Recharts library for Sales Chart using #E67E22 for bars. Tailwind HTML table for Recent Orders. Horizontal scroll container for Training Videos.",
+    "buyer_home": "Thumb-friendly navigation (bottom nav or sticky top). Horizontal scroll for categories. 2-column card grid for products on mobile, scaling up for larger screens.",
+    "ai_assistant_chat": "Chat UI. Atis Nimerik bubbles use #E67E22 background with white text, User bubbles use #FAFAF9 with dark text. Use lucide-react 'Bot' icon as fallback avatar if needed."
+  },
+  "accessibility_and_testing": {
+    "contrast": "Ensure white text on #E67E22 uses font-medium or bolder to strictly meet WCAG 3:1 contrast for large/bold text.",
+    "test_ids": "MUST add data-testid attributes (kebab-case) to all interactive elements: buttons, links, inputs, and major sections."
+  },
+  "instructions_to_main_agent": [
+    "Build the application as a mobile-first responsive web app to simulate the React Native Expo experience in this web environment.",
+    "Install lucide-react for all icons (e.g., Home, Search, ShoppingBag, MessageSquare, Menu).",
+    "Use Shadcn UI primitives but heavily customize them. Strip out the default Vercel aesthetic. Round the corners more generously (rounded-xl/rounded-2xl) and use the warm earthy palette defined above.",
+    "Language selector (Kreyòl, Français, English) should be implemented in the navigation using Shadcn DropdownMenu.",
+    "Ensure offline mode banner is always rendered conditionally based on network status (mocked if necessary) at the very top of the screen."
+  ]
+}
