@@ -136,6 +136,7 @@ export default function Home() {
         <ActivityIndicator color={COLORS.primary} style={{ marginTop: 30 }} />
       ) : tab === "products" ? (
         <FlatList
+          key="products-grid"
           data={products}
           keyExtractor={(i) => i.id}
           renderItem={renderProduct}
@@ -146,6 +147,7 @@ export default function Home() {
         />
       ) : (
         <FlatList
+          key="makers-list"
           data={makers}
           keyExtractor={(i) => i.id}
           renderItem={renderMaker}
