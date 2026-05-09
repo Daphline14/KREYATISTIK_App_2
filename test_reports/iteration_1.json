@@ -1,0 +1,47 @@
+{
+  "summary": "Comprehensive backend + frontend testing for KREYATISTIK redesign. 26/26 backend pytest tests passing after fixing one bug (register endpoint leaked Mongo ObjectId causing 500). Full buyer flow (welcome → role-buyer → login → home grid → product detail → buy now → cart → PEYE → checkout MonCash → order success with green check + 'ACHA W LA VALIDE') works end-to-end. Full artisan flow (welcome → role-artisan → login → /dashboard with KPIs/weekly chart/recent orders → /my-products list → /atis chat → /settings with language selector) works end-to-end. Atis Nimerik chat returns a valid Claude response in <10s.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/register (fixed)", "issue": "user_doc retained Mongo ObjectId (_id) after insert_one, causing 500 ValueError 'ObjectId is not iterable' on serialization. Added user_doc.pop('_id', None) before returning."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "app/atis.tsx quick-suggestion buttons", "issue": "Suggestion oval buttons render with empty space — labels ('Ki sa atizana ayisyen ye?', 'Konsèy pou vann pwodwi') are partially visible at the top of the oval but most of the button is empty. Likely a style height/alignment issue.", "testID": "n/a", "priority": "LOW"},
+      {"component": "app/checkout.tsx TextInputs", "issue": "Phone, PIN and address TextInputs lack testID props (only confirm-pay button has one). Suggest adding testID=\"checkout-phone\", \"checkout-pin\", \"checkout-address\" for stable testing.", "testID": "missing", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "global", "issues": ["Lots of '\\\"shadow*\\\" style props are deprecated. Use \\\"boxShadow\\\".' and 'Image: style.resizeMode is deprecated, use props.resizeMode.' warnings in Expo web logs. Cosmetic only — render still works."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_kreyatistik_api.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Add testIDs to checkout phone/pin/address TextInputs for more robust automation.",
+    "(Optional) Investigate Atis quick-suggestion button styling — text is clipped near the top of the oval; check button height vs flex/justifyContent and lineHeight.",
+    "(Optional) Migrate deprecated style props: shadow* → boxShadow and Image style.resizeMode → resizeMode prop to silence RN-Web warnings."
+  ],
+  "critical_code_review_comments": [
+    "server.py is ~700 lines; consider splitting auth/products/orders/atis into modules.",
+    "Backend correctly excludes _id and password_hash in most queries. Register endpoint missed _id (fixed in this iteration).",
+    "Checkout endpoint silently skips items whose product_id is unknown (continue). Consider returning 400 if any item is invalid for clearer UX.",
+    "Mock data: messages tab + payment + OTP delivery — confirmed and acceptable per problem statement."
+  ],
+  "updated_files": [
+    "/app/backend/server.py (added user_doc.pop('_id') in register endpoint)",
+    "/app/backend/tests/conftest.py (created)",
+    "/app/backend/tests/test_kreyatistik_api.py (created — 26 tests)"
+  ],
+  "success_rate": {"backend": "100% (26/26)", "frontend": "100% of flows tested (welcome, login, home grid + categories + tabs, product detail, cart, checkout/MonCash, order-success, dashboard, my-products, atis, settings)"},
+  "seed_data_creation": "No new permanent seed data; one TEST_ user is created per registration test and a TEST_KrejP1 product per artisan test (deleted by the same test). MonCash mock orders accumulate from checkout tests but do not affect functionality.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public URL is in EXPO_PUBLIC_BACKEND_URL (frontend/.env), not EXPO_BACKEND_URL. Login redirects buyers to /home (tabs) and artisans to /dashboard. Cart is local AsyncStorage. Checkout TextInputs have no testID — use input[placeholder^=\"+509\"], input[placeholder=\"****\"], input[placeholder^=\"Adrès\"] selectors. All categories use Haitian creole names: Valiz/Sandal, Rad/Bijou, Penti, Eskilti, Enstriman.",
+  "rca_of_issue": "Register 500 RCA: After `await db.users.insert_one(user_doc)`, motor mutates the dict in-place adding the BSON ObjectId at key '_id'. The endpoint popped 'password_hash' and 'otp_code' but not '_id', so FastAPI's jsonable_encoder failed serializing the ObjectId. Fix: `user_doc.pop('_id', None)` before returning. Verified by re-running TestAuth::test_register_and_otp_dev → PASSED."
+}

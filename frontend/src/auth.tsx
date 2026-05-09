@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { api, setToken } from "./api";
+import { api, setToken, getLang, setLang as persistLang, type Lang } from "./api";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type User = {
@@ -11,11 +11,16 @@ type User = {
   shop_name?: string;
   city?: string;
   is_verified?: boolean;
+  avatar_url?: string;
+  bio?: string;
+  phone?: string;
 };
 
 type AuthCtx = {
   user: User | null;
   loading: boolean;
+  lang: Lang;
+  setLanguage: (l: Lang) => Promise<void>;
   signIn: (token: string, user: User) => Promise<void>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -26,14 +31,12 @@ const Ctx = createContext<AuthCtx>({} as AuthCtx);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lang, setLangState] = useState<Lang>("ht");
 
   const refresh = async () => {
     try {
       const token = await AsyncStorage.getItem("token");
-      if (!token) {
-        setUser(null);
-        return;
-      }
+      if (!token) { setUser(null); return; }
       const { data } = await api.get("/auth/me");
       setUser(data);
     } catch {
@@ -44,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      setLangState(await getLang());
       await refresh();
       setLoading(false);
     })();
@@ -57,35 +61,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await setToken(null);
     setUser(null);
   };
+  const setLanguage = async (l: Lang) => {
+    await persistLang(l);
+    setLangState(l);
+  };
 
-  return <Ctx.Provider value={{ user, loading, signIn, signOut, refresh }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ user, loading, lang, setLanguage, signIn, signOut, refresh }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export const useAuth = () => useContext(Ctx);
-
-export const t = (key: string, lang: "ht" | "fr" | "en" = "ht") => {
-  const dict: Record<string, Record<string, string>> = {
-    ht: {
-      welcome: "Byenveni",
-      login: "Konekte",
-      register: "Enskri",
-      email: "Imèl",
-      password: "Modpas",
-      forgot: "Bliye modpas?",
-      no_account: "Pa gen kont? Enskri",
-      have_account: "Gen kont deja? Konekte",
-      home: "Akèy",
-      cart: "Panye",
-      messages: "Mesaj",
-      profile: "Pwofil",
-      dashboard: "Tablo Bò",
-      atis: "Atis Nimerik",
-      buy_now: "Achte Kounye a",
-      add_to_cart: "Ajoute nan panye",
-      products: "Pwodwi",
-      categories: "Kategori",
-      search: "Chèche...",
-    },
-  };
-  return dict[lang]?.[key] || key;
-};

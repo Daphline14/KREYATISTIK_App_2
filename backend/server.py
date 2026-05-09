@@ -125,6 +125,30 @@ class ChatIn(BaseModel):
     lang: Literal["ht", "fr", "en"] = "ht"
 
 
+class FavToggle(BaseModel):
+    product_id: str
+
+
+class CheckoutIn(BaseModel):
+    items: List[dict]  # [{product_id, quantity}]
+    payment_method: Literal["moncash", "natcash", "stripe"] = "moncash"
+    phone: str
+    pin: str
+    delivery_address: str
+    delivery_city: str = "Pòtoprens"
+
+
+class ProductUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    price_htg: Optional[float] = None
+    price_usd: Optional[float] = None
+    category: Optional[str] = None
+    image_base64: Optional[str] = None
+    stock: Optional[int] = None
+    discount_pct: Optional[int] = None
+
+
 # ---------------- Auth Routes ----------------
 @api_router.post("/auth/register")
 async def register(data: RegisterIn, response: Response):
@@ -158,6 +182,7 @@ async def register(data: RegisterIn, response: Response):
 
     token = create_access_token(user_id, email, data.role)
     response.set_cookie("access_token", token, httponly=True, samesite="lax", max_age=7 * 86400, path="/")
+    user_doc.pop("_id", None)
     user_doc.pop("password_hash", None)
     user_doc.pop("otp_code", None)
     return {"token": token, "user": user_doc, "otp_dev": otp_code}
@@ -296,6 +321,131 @@ async def create_order(data: OrderIn, user: dict = Depends(get_current_user)):
     await db.products.update_one({"id": data.product_id}, {"$inc": {"sales": data.quantity}})
     order.pop("_id", None)
     return order
+
+
+@api_router.get("/artisans")
+async def list_artisans():
+    items = await db.users.find({"role": "artisan"}, {"_id": 0, "password_hash": 0, "otp_code": 0}).to_list(50)
+    out = []
+    for u in items:
+        prod_count = await db.products.count_documents({"artisan_id": u["id"]})
+        u["products_count"] = prod_count
+        u["subscribers"] = 1200 + prod_count * 250
+        out.append(u)
+    return out
+
+
+@api_router.put("/products/{pid}")
+async def update_product(pid: str, data: ProductUpdate, user: dict = Depends(get_current_user)):
+    p = await db.products.find_one({"id": pid}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Pwodwi pa jwenn")
+    if p["artisan_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Pa pwodwi ou")
+    update = {k: v for k, v in data.dict().items() if v is not None}
+    await db.products.update_one({"id": pid}, {"$set": update})
+    return {**p, **update}
+
+
+@api_router.delete("/products/{pid}")
+async def delete_product(pid: str, user: dict = Depends(get_current_user)):
+    p = await db.products.find_one({"id": pid}, {"_id": 0})
+    if not p or p["artisan_id"] != user["id"]:
+        raise HTTPException(status_code=404, detail="Pa jwenn")
+    await db.products.delete_one({"id": pid})
+    return {"ok": True}
+
+
+# Public artisan profile
+@api_router.get("/artisans/{aid}")
+async def public_artisan(aid: str):
+    user = await db.users.find_one({"id": aid, "role": "artisan"}, {"_id": 0, "password_hash": 0, "otp_code": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Atizan pa jwenn")
+    products = await db.products.find({"artisan_id": aid}, {"_id": 0}).to_list(50)
+    orders = await db.orders.find({"artisan_id": aid}, {"_id": 0}).to_list(500)
+    total_sales = sum(o["total_usd"] for o in orders)
+    return {
+        "user": user,
+        "products": products,
+        "stats": {
+            "products_count": len(products),
+            "sales_total": total_sales,
+            "orders_count": len(orders),
+            "subscribers": 6500 + len(products) * 137,  # mock follower count
+        },
+    }
+
+
+# Favorites
+@api_router.post("/favorites/toggle")
+async def toggle_fav(data: FavToggle, user: dict = Depends(get_current_user)):
+    existing = await db.favorites.find_one({"user_id": user["id"], "product_id": data.product_id})
+    if existing:
+        await db.favorites.delete_one({"_id": existing["_id"]})
+        return {"favorited": False}
+    await db.favorites.insert_one({"user_id": user["id"], "product_id": data.product_id, "created_at": now_iso()})
+    return {"favorited": True}
+
+
+@api_router.get("/favorites")
+async def list_favorites(user: dict = Depends(get_current_user)):
+    favs = await db.favorites.find({"user_id": user["id"]}, {"_id": 0}).to_list(200)
+    pids = [f["product_id"] for f in favs]
+    products = await db.products.find({"id": {"$in": pids}}, {"_id": 0}).to_list(200)
+    return products
+
+
+# Checkout (MonCash mock)
+@api_router.post("/checkout")
+async def checkout(data: CheckoutIn, user: dict = Depends(get_current_user)):
+    if not data.items:
+        raise HTTPException(status_code=400, detail="Panye vid")
+    if len(data.pin) < 4:
+        raise HTTPException(status_code=400, detail="PIN pa valid")
+    order_ids = []
+    total_htg = 0.0
+    total_usd = 0.0
+    for it in data.items:
+        product = await db.products.find_one({"id": it["product_id"]}, {"_id": 0})
+        if not product:
+            continue
+        qty = int(it.get("quantity", 1))
+        oid = str(uuid.uuid4())
+        thtg = product["price_htg"] * qty
+        tusd = product["price_usd"] * qty
+        total_htg += thtg
+        total_usd += tusd
+        await db.orders.insert_one({
+            "id": oid,
+            "buyer_id": user["id"],
+            "buyer_name": f"{user['first_name']} {user['last_name']}",
+            "artisan_id": product["artisan_id"],
+            "product_id": product["id"],
+            "product_title": product["title"],
+            "product_image": product.get("image_base64"),
+            "quantity": qty,
+            "total_htg": thtg,
+            "total_usd": tusd,
+            "shipping_city": data.delivery_city,
+            "shipping_country": "Haiti",
+            "shipping_address": data.delivery_address,
+            "payment_method": data.payment_method,
+            "status": "new",
+            "created_at": now_iso(),
+        })
+        await db.products.update_one({"id": product["id"]}, {"$inc": {"sales": qty}})
+        order_ids.append(oid)
+    txid = f"MC{uuid.uuid4().hex[:10].upper()}"
+    return {
+        "ok": True,
+        "transaction_id": txid,
+        "order_ids": order_ids,
+        "total_htg": total_htg,
+        "total_usd": total_usd,
+        "payment_method": data.payment_method,
+        "message": "Acha w la valide",
+    }
 
 
 @api_router.get("/orders/mine")
@@ -461,57 +611,66 @@ async def seed():
     # Seed products
     if await db.products.count_documents({}) == 0:
         sample = [
-            {
-                "title": "Tablo \"Mache Ayisyen\"",
-                "description": "Penti orijinal ki reprezante yon mache popilè ayisyen, koulè vivan.",
-                "price_htg": 12500, "price_usd": 95.0, "category": "Penti",
-                "image_base64": "https://images.unsplash.com/photo-1742648592366-b8b0c847fa00?w=600",
-                "stock": 1,
-            },
-            {
-                "title": "Eskilti bwa mahogany",
-                "description": "Eskilti fèt alamen nan bwa mahogany pou dekorasyon kay.",
-                "price_htg": 8500, "price_usd": 65.0, "category": "Eskilti",
-                "image_base64": "https://images.unsplash.com/photo-1609054691436-fc8d64bf9a62?w=600",
-                "stock": 5,
-            },
-            {
-                "title": "Sak an pay tise",
-                "description": "Sak tradisyonèl ayisyen tise ak pay natirèl.",
-                "price_htg": 3500, "price_usd": 28.0, "category": "Tekstil",
-                "image_base64": "https://images.unsplash.com/photo-1753164726184-d53cdacdd1bd?w=600",
-                "stock": 12,
-            },
-            {
-                "title": "Bijou kolye koray",
-                "description": "Kolye fèt alamen ak koray ak pèl natirèl.",
-                "price_htg": 4200, "price_usd": 32.0, "category": "Bijou",
-                "image_base64": "https://images.unsplash.com/photo-1673041246809-163852417b21?w=600",
-                "stock": 8,
-            },
-            {
-                "title": "Tablo Vodou Karayibeyen",
-                "description": "Penti senbolik kilti vodou ak koulè vif.",
-                "price_htg": 18000, "price_usd": 140.0, "category": "Penti",
-                "image_base64": "https://images.unsplash.com/photo-1728827895956-ef24b6c4f2b5?w=600",
-                "stock": 1,
-            },
-            {
-                "title": "Pòt seramik dekoratif",
-                "description": "Pòt seramik fèt alamen pou plant oswa dekorasyon.",
-                "price_htg": 2800, "price_usd": 22.0, "category": "Seramik",
-                "image_base64": "https://images.unsplash.com/photo-1609054691436-fc8d64bf9a62?w=600",
-                "stock": 15,
-            },
+            {"title": "Sandal Fanm Kwi", "description": "Sandal fanm fèt alamen ak kwi natirèl.",
+             "price_htg": 4500, "price_usd": 35.0, "category": "Valiz/Sandal", "discount_pct": 10,
+             "image_base64": "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=600", "stock": 8},
+            {"title": "Sandal Gason Bwa", "description": "Sandal gason klasik tradisyon ayisyen.",
+             "price_htg": 4000, "price_usd": 30.0, "category": "Valiz/Sandal",
+             "image_base64": "https://images.unsplash.com/photo-1603487742131-4160ec999306?w=600", "stock": 12},
+            {"title": "Valiz Vèvè Tradisyonèl", "description": "Valiz dekore ak vèvè ayisyen.",
+             "price_htg": 10000, "price_usd": 75.0, "category": "Valiz/Sandal", "discount_pct": 15,
+             "image_base64": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600", "stock": 5},
+            {"title": "Rad Fanm Kreyòl", "description": "Rad tradisyonèl fanm ayisyen, koulè vivan.",
+             "price_htg": 6500, "price_usd": 50.0, "category": "Rad/Bijou", "discount_pct": 25,
+             "image_base64": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600", "stock": 10},
+            {"title": "Rad Gason Tradisyonèl", "description": "Chemiz gason ak modèl ayisyen.",
+             "price_htg": 5000, "price_usd": 38.0, "category": "Rad/Bijou",
+             "image_base64": "https://images.unsplash.com/photo-1602810316693-3667c854239a?w=600", "stock": 15},
+            {"title": "Bijou Kolye Koray", "description": "Kolye fèt alamen ak koray ak pèl natirèl.",
+             "price_htg": 4200, "price_usd": 32.0, "category": "Rad/Bijou", "discount_pct": 30,
+             "image_base64": "https://images.unsplash.com/photo-1673041246809-163852417b21?w=600", "stock": 8},
+            {"title": "Tablo \"Mache Ayisyen\"", "description": "Penti orijinal mache popilè ayisyen.",
+             "price_htg": 12500, "price_usd": 95.0, "category": "Penti",
+             "image_base64": "https://images.unsplash.com/photo-1742648592366-b8b0c847fa00?w=600", "stock": 1},
+            {"title": "Tablo Vodou Karayibeyen", "description": "Penti senbolik kilti vodou.",
+             "price_htg": 18000, "price_usd": 140.0, "category": "Penti", "discount_pct": 10,
+             "image_base64": "https://images.unsplash.com/photo-1728827895956-ef24b6c4f2b5?w=600", "stock": 1},
+            {"title": "Tanbou Vodou Tradisyonèl", "description": "Tanbou fèt alamen pou seremoni.",
+             "price_htg": 15000, "price_usd": 115.0, "category": "Enstriman",
+             "image_base64": "https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=600", "stock": 3},
+            {"title": "Akseswa Gason Bag Kwi", "description": "Akseswa gason kalite siperyè.",
+             "price_htg": 3200, "price_usd": 25.0, "category": "Rad/Bijou",
+             "image_base64": "https://images.unsplash.com/photo-1547949003-9792a18a2601?w=600", "stock": 20},
         ]
-        for p in sample:
+        # Seed extra artisans
+        extra_artisans = [
+            {"email": "darlla@kreyatistik.com", "first_name": "Darlla", "last_name": "Elisabeth",
+             "shop_name": "Atelye Darlla", "craft_category": "Rad/Bijou", "city": "Petyonvil",
+             "shop_description": "Estilis ayisyen, kreyatè rad ak bijou kreyòl"},
+            {"email": "patrick@kreyatistik.com", "first_name": "Patrick", "last_name": "Joseph",
+             "shop_name": "Bwa Patrick", "craft_category": "Eskilti", "city": "Kafou",
+             "shop_description": "Eskiltè bwa mahogany"},
+        ]
+        for ea in extra_artisans:
+            if not await db.users.find_one({"email": ea["email"]}):
+                await db.users.insert_one({
+                    "id": str(uuid.uuid4()), "email": ea["email"],
+                    "password_hash": hash_password("Demo123!"),
+                    "phone": "+50934000000", "role": "artisan",
+                    "is_verified": True, "created_at": now_iso(),
+                    **ea,
+                })
+        all_artisans = await db.users.find({"role": "artisan"}, {"_id": 0}).to_list(20)
+        for i, p in enumerate(sample):
+            chosen = all_artisans[i % len(all_artisans)]
             p.update({
                 "id": str(uuid.uuid4()),
-                "artisan_id": artisan["id"],
-                "artisan_name": artisan.get("shop_name", "Atelye Marie"),
-                "city": artisan.get("city", "Jakmèl"),
+                "artisan_id": chosen["id"],
+                "artisan_name": chosen.get("shop_name") or f"{chosen['first_name']} {chosen['last_name']}",
+                "city": chosen.get("city", "Pòtoprens"),
                 "rating": round(4.3 + random.random() * 0.7, 1),
                 "sales": random.randint(0, 25),
+                "discount_pct": p.get("discount_pct", 0),
                 "created_at": now_iso(),
             })
             await db.products.insert_one(p)
