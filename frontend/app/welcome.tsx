@@ -3,9 +3,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, LOGO_URL } from "../src/api";
+import { useAuth } from "../src/auth";
 
 export default function Welcome() {
   const router = useRouter();
+  const { user, signOut } = useAuth();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -24,6 +26,26 @@ export default function Welcome() {
             Konekte Kreyatè Ayisyen ak Kliyan toupatou nan mond lan
           </Text>
         </View>
+
+        {user && (
+          <View style={styles.alreadyCard}>
+            <View style={styles.alreadyAvatar}>
+              <Text style={styles.alreadyInit}>{user.first_name?.[0]}{user.last_name?.[0]}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.alreadyHi}>Ou deja konekte kòm</Text>
+              <Text style={styles.alreadyName}>{user.first_name} {user.last_name}</Text>
+            </View>
+            <Pressable
+              testID="continue-app"
+              onPress={() => router.replace(user.role === "artisan" ? "/dashboard" : "/(tabs)/home")}
+              style={({ pressed }) => [styles.continueBtn, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={styles.continueText}>Kontinye</Text>
+              <Ionicons name="arrow-forward" size={16} color="#fff" />
+            </Pressable>
+          </View>
+        )}
 
         {/* Atis/Atizan welcome card */}
         <View style={[styles.card, { borderColor: COLORS.primary + "55" }]}>
@@ -115,4 +137,11 @@ const styles = StyleSheet.create({
   footer: { alignItems: "center", marginTop: 6 },
   footerText: { color: COLORS.textMuted, fontSize: 11 },
   footerEmail: { color: COLORS.primary, fontSize: 12, fontWeight: "700", marginTop: 2 },
+  alreadyCard: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, marginBottom: 14, padding: 12, backgroundColor: COLORS.bgAlt, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary + "55" },
+  alreadyAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
+  alreadyInit: { color: "#fff", fontWeight: "900" },
+  alreadyHi: { color: COLORS.textMuted, fontSize: 11 },
+  alreadyName: { color: COLORS.text, fontWeight: "800", fontSize: 14 },
+  continueBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: COLORS.primary, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999 },
+  continueText: { color: "#fff", fontWeight: "800", fontSize: 12 },
 });

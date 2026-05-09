@@ -1,21 +1,18 @@
 import { useEffect } from "react";
 import { View, Text, Image, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { useAuth } from "../src/auth";
 import { COLORS, LOGO_URL } from "../src/api";
 
 export default function Index() {
   const router = useRouter();
-  const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (loading) return;
     const timer = setTimeout(() => {
-      if (user) router.replace("/(tabs)/home");
-      else router.replace("/welcome");
+      // Always go through welcome page first so user sees BYENVINI message
+      router.replace("/welcome");
     }, 1400);
     return () => clearTimeout(timer);
-  }, [loading, user]);
+  }, []);
 
   return (
     <View style={styles.container} testID="splash-screen">
