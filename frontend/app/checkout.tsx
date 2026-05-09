@@ -93,7 +93,7 @@ export default function Checkout() {
           <Text style={styles.section}>Nimewo ou</Text>
           <View style={styles.field}>
             <Ionicons name="call-outline" size={18} color={COLORS.textMuted} />
-            <TextInput placeholder="+509..." style={styles.input} keyboardType="phone-pad"
+            <TextInput testID="checkout-phone" placeholder="+509..." style={styles.input} keyboardType="phone-pad"
               value={phone} onChangeText={setPhone} placeholderTextColor={COLORS.textMuted} />
           </View>
 
@@ -102,7 +102,7 @@ export default function Checkout() {
               <Text style={styles.section}>PIN ou</Text>
               <View style={styles.field}>
                 <Ionicons name="keypad-outline" size={18} color={COLORS.textMuted} />
-                <TextInput placeholder="****" style={styles.input} keyboardType="number-pad" secureTextEntry maxLength={6}
+                <TextInput testID="checkout-pin" placeholder="****" style={styles.input} keyboardType="number-pad" secureTextEntry maxLength={6}
                   value={pin} onChangeText={setPin} placeholderTextColor={COLORS.textMuted} />
               </View>
             </>
@@ -111,7 +111,7 @@ export default function Checkout() {
           <Text style={styles.section}>Livrezon</Text>
           <View style={styles.field}>
             <Ionicons name="location-outline" size={18} color={COLORS.textMuted} />
-            <TextInput placeholder="Adrès..." style={styles.input}
+            <TextInput testID="checkout-address" placeholder="Adrès..." style={styles.input}
               value={address} onChangeText={setAddress} placeholderTextColor={COLORS.textMuted} />
           </View>
         </ScrollView>
